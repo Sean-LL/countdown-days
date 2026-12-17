@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f7f4">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>倒数日 · Countdown Days</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⏳</text></svg>">
+<style>
+/* ============ 基础 ============ */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ui:#18181a; --ui-hover:#000;
+  --ink:#18181a; --ink-2:#6e6e68; --ink-3:#a4a49d;
+  --line:#e7e7e1; --line-2:#d6d6cf;
+  --bg:#f7f7f4; --card:#ffffff;
+  --radius:16px;
+}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  color:var(--ink); min-height:100vh; background:var(--bg);
+  -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit;cursor:pointer;border:none;background:none}
+input,select{font-family:inherit;font-size:14px;color:var(--ink)}
+::selection{background:#dcdcd4}
+
+.wrap{max-width:1180px;margin:0 auto;padding:32px 24px 64px}
+
+/* ============ 顶栏 ============ */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:34px}
+.brand{display:flex;align-items:center;gap:13px}
+.brand .logo{width:44px;height:44px;border-radius:12px;background:var(--ui);
+  display:flex;align-items:center;justify-content:center;font-size:21px}
+.brand h1{font-size:19px;font-weight:650;letter-spacing:.3px}
+.brand p{font-size:12.5px;color:var(--ink-3);margin-top:2px}
+.actions{display:flex;gap:9px;flex-wrap:wrap}
+.btn{border-radius:10px;padding:9px 17px;font-size:13.5px;font-weight:550;transition:.16s;display:inline-flex;align-items:center;gap:6px}
+.btn.primary{background:var(--ui);color:#fff}
+.btn.primary:hover{background:var(--ui-hover);transform:translateY(-1px)}
+.btn.ghost{background:var(--card);color:var(--ink-2);border:1px solid var(--line-2)}
+.btn.ghost:hover{border-color:var(--ink-3);color:var(--ink)}
+.btn.danger{background:#fff;color:#b4423a;border:1px solid #e7d5d2}
+.btn.danger:hover{background:#faf3f2;border-color:#c9938d}
+.btn:active{transform:translateY(0) scale(.98)}
+
+/* ============ 卡片网格 ============ */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(272px,1fr));gap:18px}
+.card{
+  --accent:#3f3f46; --accent-soft:#f0f0ec;
+  position:relative;border-radius:var(--radius);padding:18px 20px 16px;min-height:184px;
+  display:flex;flex-direction:column;background:var(--card);cursor:pointer;
+  border:1px solid var(--line);
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+.card:hover{transform:translateY(-2px);border-color:var(--line-2);box-shadow:0 8px 24px rgba(24,24,26,.06)}
+.card-top{display:flex;align-items:center;gap:10px}
+.card-icon{width:34px;height:34px;border-radius:50%;background:var(--accent-soft);
+  display:flex;align-items:center;justify-content:center;font-size:17px;line-height:1;flex:none}
+.card-title{font-size:14.5px;font-weight:600;color:#43433f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card-ops{margin-left:auto;display:flex;gap:2px;opacity:0;transition:.16s}
+.card:hover .card-ops{opacity:1}
+.card-ops button{width:27px;height:27px;border-radius:8px;color:var(--ink-3);font-size:13px;display:flex;align-items:center;justify-content:center}
+.card-ops button:hover{background:var(--bg);color:var(--ink)}
+.card-value{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.16;margin:10px 0;
+  font-weight:300;color:var(--accent);letter-spacing:-.01em;font-variant-numeric:tabular-nums;word-break:break-all}
+.card-value.v-xl{font-size:52px}
+.card-value.v-lg{font-size:44px}
+.card-value.v-md{font-size:34px}
+.card-value.v-sm{font-size:26px}
+.card-sub{font-size:12.5px;text-align:center;color:var(--ink-2);align-self:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* 主题色（低饱和 · 类名沿用旧数据） */
+.g-purple{--accent:#4e4a5e;--accent-soft:#efedf3}
+.g-pink{--accent:#a25a4c;--accent-soft:#f6efec}
+.g-ocean{--accent:#54708c;--accent-soft:#eef2f6}
+.g-green{--accent:#49695a;--accent-soft:#ecf1ee}
+.g-sunset{--accent:#9a7534;--accent-soft:#f6f1e5}
+.g-magenta{--accent:#8d4c5c;--accent-soft:#f5eef0}
+.g-navy{--accent:#3c4d66;--accent-soft:#eef1f5}
+.g-night{--accent:#57574f;--accent-soft:#f2f2ee}
+
+/* 空状态 */
+.empty{display:none;text-align:center;padding:100px 20px;color:var(--ink-3)}
+.empty.show{display:block}
+.empty .big{font-size:44px;font-weight:300;margin-bottom:14px}
+.empty p{font-size:14px}
+
+/* ============ 模态框 ============ */
+.mask{position:fixed;inset:0;background:rgba(24,24,26,.36);
+  display:none;align-items:flex-start;justify-content:center;z-index:50;padding:5vh 16px;overflow-y:auto}
+.mask.open{display:flex}
+.modal{background:#fff;border-radius:14px;width:100%;max-width:560px;border:1px solid var(--line);
+  box-shadow:0 24px 64px rgba(24,24,26,.14);animation:pop .2s ease}
+@keyframes pop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:20px 24px 0}
+.modal-head h2{font-size:16px;font-weight:650}
+.icon-btn{width:30px;height:30px;border-radius:8px;font-size:14px;color:var(--ink-3)}
+.icon-btn:hover{background:var(--bg);color:var(--ink)}
+.modal-body{padding:16px 24px 22px;max-height:72vh;overflow-y:auto}
+.modal-foot{display:flex;gap:9px;justify-content:flex-end;padding:0 24px 20px}
+.modal-foot .btn{padding:9px 20px}
+
+/* 类型 tabs */
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:6px}
+.tabs button{padding:9px 4px;border-radius:9px;border:1px solid var(--line);font-size:13px;font-weight:550;color:var(--ink-2);transition:.14s;background:#fff}
+.tabs button:hover{border-color:var(--line-2);color:var(--ink)}
+.tabs button.on{background:var(--ui);border-color:var(--ui);color:#fff}
+
+/* 表单 */
+.field{margin-top:15px}
+.field>label{display:block;font-size:12.5px;font-weight:600;color:var(--ink-2);margin-bottom:7px}
+.field input[type=text],.field input[type=date],.field input[type=time],.field select{
+  width:100%;border:1px solid var(--line-2);border-radius:9px;padding:9px 12px;background:#fff;outline:none;transition:.14s}
+.field input:focus,.field select:focus{border-color:var(--ink);box-shadow:0 0 0 3px rgba(24,24,26,.07)}
+.field input.err,.field .err{border-color:#b4423a!important}
+.hint{font-size:12px;color:var(--ink-3);margin-top:6px;line-height:1.6}
+.check{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink);cursor:pointer}
+.check input{width:15px;height:15px;accent-color:var(--ui)}
+
+/* emoji 选择 */
+.emoji-row{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.emoji-row button{width:34px;height:34px;border-radius:9px;font-size:18px;border:1px solid transparent;transition:.12s}
+.emoji-row button:hover{background:var(--bg)}
+.emoji-row button.on{border-color:var(--ink);box-shadow:0 0 0 3px rgba(24,24,26,.08)}
+
+/* 配色选择 */
+.grad-row{display:flex;flex-wrap:wrap;gap:9px}
+.grad-row button{width:30px;height:30px;border-radius:50%;background:var(--accent);transition:.14s;position:relative}
+.grad-row button:hover{transform:scale(1.12)}
+.grad-row button.on{box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--ink)}
+
+/* 星期选择 */
+.week-row{display:flex;gap:7px;flex-wrap:wrap}
+.week-row button{padding:7px 13px;border-radius:999px;border:1px solid var(--line-2);font-size:12.5px;color:var(--ink-2);background:#fff;transition:.13s}
+.week-row button:hover{border-color:var(--ink-3)}
+.week-row button.on{background:var(--ui);border-color:var(--ui);color:#fff}
+
+/* 显示格式平铺列表 */
+.fmt-list{display:flex;flex-direction:column;gap:5px}
+.fmt-item{display:flex;align-items:center;gap:10px;padding:6px 12px;border-radius:9px;background:#fafaf7;border:1px solid #f0f0ea}
+.fmt-item .n{font-size:13px;font-weight:600;color:#43433f;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fmt-item .n .ex{font-weight:400;color:var(--ink-3);font-size:11.5px;margin-left:7px}
+.fmt-def{font-size:12px;padding:3px 0;border-radius:999px;min-width:68px;text-align:center;transition:.13s;flex:none}
+.fmt-def.set{color:var(--ink-3);opacity:0}
+.fmt-item:hover .fmt-def.set{opacity:1;background:var(--bg);color:var(--ink)}
+.fmt-def.badge{background:#e9f2ec;color:#3f6b52;font-weight:600;cursor:default}
+.fmt-sw{width:34px;height:20px;border-radius:999px;background:var(--line-2);position:relative;transition:.15s;flex:none}
+.fmt-sw::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.fmt-sw.on{background:var(--ui)}
+.fmt-sw.on::after{left:16px}
+.fmt-sw.lock{opacity:.55;cursor:default}
+
+/* ============ 画廊视图 ============ */
+.gallery-mask{align-items:center;justify-content:center;padding:24px;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.gallery{position:relative;width:100%;max-width:760px}
+.g-stage{background:var(--card);border-radius:20px;border:1px solid var(--line);
+  box-shadow:0 24px 64px rgba(24,24,26,.14);padding:24px 30px 26px;
+  display:flex;flex-direction:column;align-items:center;animation:pop .2s ease}
+.g-head{display:flex;align-items:center;gap:12px;width:100%}
+.g-head .g-title{font-size:16px;font-weight:650;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.g-pos{font-size:12.5px;color:var(--ink-3);font-variant-numeric:tabular-nums;flex:none}
+.g-ops{display:flex;gap:2px;flex:none}
+.g-ops button{width:28px;height:28px;border-radius:8px;color:var(--ink-3);font-size:13px;display:flex;align-items:center;justify-content:center}
+.g-ops button:hover{background:var(--bg);color:var(--ink)}
+.g-main{display:flex;flex-direction:column;align-items:center;text-align:center;
+  margin:30px 0 24px;max-width:100%;color:var(--accent);letter-spacing:-.01em;
+  font-weight:300;font-variant-numeric:tabular-nums;word-break:break-all;line-height:1.15}
+.g-big{font-size:58px}
+.g-big.v2{font-size:46px}
+.g-big.v3{font-size:36px}
+.g-sub{font-size:13px;font-weight:400;color:var(--ink-2);margin-top:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.g-others{width:100%;border-top:1px solid var(--line);padding-top:16px;
+  display:flex;flex-direction:column;gap:12px;align-items:center}
+.g-row .g-val{font-size:22px;font-weight:300;color:var(--accent);letter-spacing:-.01em;
+  font-variant-numeric:tabular-nums;word-break:break-all;text-align:center;line-height:1.2}
+.g-nav{position:fixed;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;
+  background:var(--card);border:1px solid var(--line-2);color:var(--ink-2);font-size:24px;line-height:1;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(24,24,26,.10);transition:.15s;z-index:2}
+.g-nav:hover{color:var(--ink);border-color:var(--ink-3)}
+.g-nav.l{left:28px}.g-nav.r{right:28px}
+.g-nav[disabled]{opacity:.28;cursor:default;box-shadow:none}
+.g-close{position:absolute;top:-14px;right:-14px;width:32px;height:32px;border-radius:50%;
+  background:var(--ui);color:#fff;font-size:14px;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 14px rgba(24,24,26,.22);transition:.15s;z-index:3}
+.g-close:hover{background:var(--ui-hover);transform:scale(1.08)}
+.g-dots{display:flex;gap:8px;justify-content:center;margin-top:18px}
+.g-dots button{width:8px;height:8px;border-radius:50%;background:var(--line-2);transition:.15s;padding:0}
+.g-dots button:hover{background:var(--ink-3)}
+.g-dots button.on{background:var(--ui);transform:scale(1.3)}
+
+/* ============ 设置面板 ============ */
+.settings h3{font-size:13.5px;margin:24px 0 10px;display:flex;align-items:center;gap:8px;color:var(--ink)}
+.settings h3:first-child{margin-top:0}
+.hgroup{margin-bottom:12px}
+.hgroup .hy{font-size:12px;font-weight:700;color:var(--ink-3);margin:10px 0 6px;letter-spacing:.5px}
+.hrow{display:flex;align-items:center;gap:8px;padding:7px 11px;border-radius:9px;background:#fafaf7;font-size:12.5px;margin-bottom:3px;border:1px solid #f0f0ea}
+.hrow .n{font-weight:600;min-width:64px;color:#43433f}
+.hrow .d{color:var(--ink-2);flex:1}
+.tag{font-size:11px;padding:2px 8px;border-radius:999px;font-weight:600}
+.tag.h{background:#e9f2ec;color:#3f6b52}
+.tag.w{background:#f7efe2;color:#8a6a35}
+.x-del{width:24px;height:24px;border-radius:7px;color:var(--ink-3);font-size:12px;flex:none}
+.x-del:hover{background:#f6efec;color:#a4423a}
+.add-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.add-row input[type=date],.add-row select{border:1px solid var(--line-2);border-radius:9px;padding:8px 10px;outline:none}
+.add-row input:focus,.add-row select:focus{border-color:var(--ink)}
+.note{font-size:12px;color:var(--ink-3);background:#fafaf7;border-radius:9px;padding:8px 12px;margin-top:8px;line-height:1.7}
+.data-row{display:flex;gap:9px;flex-wrap:wrap}
+
+/* 导入预览列表 */
+.imp-row{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#fafaf7;border-radius:9px;font-size:13px;margin-bottom:4px;border:1px solid #f0f0ea}
+.imp-row .t{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#43433f}
+.imp-row .tag{background:#f0f0ec;color:#57574f;flex:none}
+.imp-more{font-size:12px;color:var(--ink-3);text-align:center;padding:2px}
+
+/* toast */
+#toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%) translateY(16px);background:var(--ui);color:#fff;
+  padding:9px 20px;border-radius:10px;font-size:13.5px;opacity:0;pointer-events:none;transition:.22s;z-index:99;box-shadow:0 10px 28px rgba(24,24,26,.22)}
+#toast.show{opacity:1;transform:translateX(-50%)}
+
+@media (max-width:560px){
+  .wrap{padding:22px 15px 44px}
+  .brand h1{font-size:17px}
+  .tabs{grid-template-columns:repeat(2,1fr)}
+  .card{min-height:168px}
+  .gallery-mask{padding:16px}
+  .g-stage{padding:20px 18px 22px}
+  .g-big{font-size:44px}
+  .g-big.v2{font-size:36px}
+  .g-big.v3{font-size:28px}
+  .g-nav{width:38px;height:38px;font-size:20px}
+  .g-nav.l{left:10px}.g-nav.r{right:10px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">⏳</div>
+      <div>
+        <h1>倒数日</h1>
+        <p id="today"></p>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" id="btnSettings">设置</button>
+      <button class="btn primary" id="btnNew">＋ 新建卡片</button>
+    </div>
+  </header>
+
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty">
+    <div class="big">🎈</div>
+    <p>还没有卡片，点击右上角「新建卡片」开始吧</p>
+  </div>
+</div>
+
+<!-- ============ 新建 / 编辑卡片 ============ -->
+<div class="mask" id="cardModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="modalTitle">新建卡片</h2>
+      <button class="icon-btn" data-close>✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>卡片类型</label>
+        <div class="tabs" id="typeTabs">
+          <button type="button" data-type="countdown">📅 倒数日</button>
+          <button type="button" data-type="countup">📈 正数日</button>
+          <button type="button" data-type="birthday">🎂 生日</button>
+          <button type="button" data-type="daily">⏰ 每日倒计时</button>
+        </div>
+      </div>
+      <form id="cardForm" novalidate>
+        <div class="field"><label>标题</label>
+          <input type="text" name="title" maxlength="20" placeholder="如：距离过年 / 入职 / 下班">
+        </div>
+        <div class="field"><label>图标</label>
+          <div class="emoji-row" id="emojiRow"></div>
+          <input type="text" name="icon" maxlength="8" placeholder="或直接输入任意 emoji（留空用默认）">
+        </div>
+        <div class="field"><label>配色</label>
+          <div class="grad-row" id="gradRow"></div>
+        </div>
+
+        <div class="field" data-for="countdown,countup,birthday"><label id="dateLabel">目标日期</label>
+          <input type="date" name="date">
+        </div>
+        <div class="field" data-for="countdown"><label>重复</label>
+          <select name="repeat">
+            <option value="none">不重复（一次性）</option>
+            <option value="yearly">每年（公历生日、纪念日）</option>
+            <option value="monthly">每月</option>
+          </select>
+          <p class="hint">每年重复按公历日期计算；春节等农历节日请用「不重复」每年手动更新</p>
+        </div>
+
+        <div class="field" data-for="daily"><label>每天的时刻</label>
+          <input type="time" name="time" value="18:00">
+        </div>
+        <div class="field" data-for="daily"><label>周期（每周几生效）</label>
+          <div class="week-row" id="weekRow"></div>
+        </div>
+        <div class="field" data-for="daily">
+          <label class="check"><input type="checkbox" name="skipHolidays"> 跳过法定节假日（调休补班日照常）</label>
+          <p class="hint">开启后，春节、国庆等法定假日不计入倒计时，自动顺延到下一个生效日</p>
+        </div>
+
+        <div class="field" data-for="countdown,countup,birthday"><label>显示格式</label>
+          <div class="fmt-list" id="fmtList"></div>
+          <p class="hint">开关控制该格式是否在画廊视图中展示；「设为默认」设定主格式（卡片与画廊的大字格式）</p>
+        </div>
+      </form>
+    </div>
+    <div class="modal-foot">
+      <button class="btn danger" id="btnDelete" style="display:none;margin-right:auto">删除</button>
+      <button class="btn ghost" data-close>取消</button>
+      <button class="btn primary" id="btnSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 节假日 / 数据设置 ============ -->
+<div class="mask" id="settingsModal">
+  <div class="modal settings">
+    <div class="modal-head">
+      <h2>设置</h2>
+      <button class="icon-btn" data-close>✕</button>
+    </div>
+    <div class="modal-body">
+      <h3>法定节假日（内置）</h3>
+      <div id="holidayList"></div>
+      <p class="note">2025 / 2026 / 2027 均为官方公布安排（2027 来源：国办发明电〔2026〕10号）；如需临时调整可在下方自定义修正。</p>
+
+      <h3>自定义节假日 / 补班日</h3>
+      <div class="add-row">
+        <input type="date" id="cusDate">
+        <select id="cusType"><option value="holiday">放假</option><option value="workday">补班（该日上班）</option></select>
+        <button class="btn primary" id="btnAddCus" style="padding:8px 16px">添加</button>
+      </div>
+      <div id="cusList" style="margin-top:10px"></div>
+
+      <h3>数据管理</h3>
+      <p class="hint" style="margin:0 0 10px">数据保存在本浏览器 localStorage，换设备 / 清缓存前请先导出备份。JSON 为完整备份（卡片 + 节假日）；CSV 为卡片清单，可用 Excel / WPS 编辑后导回，方便批量建卡。</p>
+      <div class="data-row">
+        <button class="btn ghost" id="btnExportJSON">⬇️ 导出 JSON 备份</button>
+        <button class="btn ghost" id="btnExportCSV">⬇️ 导出 CSV 清单</button>
+        <button class="btn ghost" id="btnImport">⬆️ 导入（JSON / CSV）</button>
+        <input type="file" id="fileImport" accept=".json,.csv" style="display:none">
+        <button class="btn ghost" id="btnReset">↩️ 重置为示例</button>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn primary" data-close>完成</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 导入预览确认 ============ -->
+<div class="mask" id="importModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>导入预览</h2>
+      <button class="icon-btn" data-close>✕</button>
+    </div>
+    <div class="modal-body">
+      <p id="impSummary" style="font-size:13px;color:var(--ink-2);margin-bottom:12px"></p>
+      <div id="impCards"></div>
+      <p class="note">「合并导入」保留现有卡片，文件中同编号的卡片将被更新、新卡片追加；「覆盖导入」清空现有数据后以文件为准。</p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn ghost" data-close>取消</button>
+      <button class="btn ghost" id="btnImpMerge">🔀 合并导入</button>
+      <button class="btn primary" id="btnImpOverwrite">♻️ 覆盖导入</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 画廊视图 ============ -->
+<div class="mask gallery-mask" id="galleryMask">
+  <div class="gallery">
+    <button class="g-nav l" data-gact="prev" title="上一张卡片（←）">‹</button>
+    <button class="g-nav r" data-gact="next" title="下一张卡片（→）">›</button>
+    <div class="g-stage" id="gStage"></div>
+    <button class="g-close" data-gact="close" title="关闭（Esc）">✕</button>
+    <div class="g-dots" id="gDots"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* ================================================================
+ * 倒数日 · 单文件应用
+ * 数据：卡片存 localStorage(countdown-cards-v1)，节假日配置存 countdown-holidays-v1
+ * ================================================================ */
+
+/* ---------- 内置中国法定节假日（h: 放假区间, w: 调休补班日） ---------- */
+const BUILTIN_HOLIDAYS = [
+  // 2025（官方公布）
+  {y:2025,n:'元旦',      h:['2025-01-01','2025-01-01']},
+  {y:2025,n:'春节',      h:['2025-01-28','2025-02-04'], w:['2025-01-26','2025-02-08']},
+  {y:2025,n:'清明',      h:['2025-04-04','2025-04-06']},
+  {y:2025,n:'劳动节',    h:['2025-05-01','2025-05-05'], w:['2025-04-27']},
+  {y:2025,n:'端午',      h:['2025-05-31','2025-06-02']},
+  {y:2025,n:'国庆·中秋', h:['2025-10-01','2025-10-08'], w:['2025-09-28','2025-10-11']},
+  // 2026（官方公布）
+  {y:2026,n:'元旦',      h:['2026-01-01','2026-01-03']},
+  {y:2026,n:'春节',      h:['2026-02-16','2026-02-23'], w:['2026-02-14','2026-02-28']},
+  {y:2026,n:'清明',      h:['2026-04-04','2026-04-06']},
+  {y:2026,n:'劳动节',    h:['2026-05-01','2026-05-05'], w:['2026-05-09']},
+  {y:2026,n:'端午',      h:['2026-06-19','2026-06-21']},
+  {y:2026,n:'中秋',      h:['2026-09-25','2026-09-27']},
+  {y:2026,n:'国庆',      h:['2026-10-01','2026-10-07'], w:['2026-10-10','2026-10-11']},
+  // 2027（官方公布 · 国办发明电〔2026〕10号）
+  {y:2027,n:'元旦',      h:['2027-01-01','2027-01-03']},
+  {y:2027,n:'春节',      h:['2027-02-05','2027-02-13'], w:['2027-01-31','2027-02-14']},
+  {y:2027,n:'清明',      h:['2027-04-03','2027-04-05']},
+  {y:2027,n:'劳动节',    h:['2027-05-01','2027-05-05'], w:['2027-05-08']},
+  {y:2027,n:'端午',      h:['2027-06-09','2027-06-09']},
+  {y:2027,n:'中秋',      h:['2027-09-15','2027-09-15']},
+  {y:2027,n:'国庆',      h:['2027-10-01','2027-10-07'], w:['2027-09-26','2027-10-09']},
+];
+
+const GRADIENTS = ['g-purple','g-pink','g-ocean','g-green','g-sunset','g-magenta','g-navy','g-night'];
+const GRADIENT_NAMES = {'g-purple':'紫灰', 'g-pink':'陶土', 'g-ocean':'雾蓝', 'g-green':'墨绿', 'g-sunset':'焦糖', 'g-magenta':'玫瑰', 'g-navy':'藏蓝', 'g-night':'暖灰'};
+const EMOJIS = ['🎂','🎉','💼','🧧','⏰','🏖️','❤️','💍','✈️','🏠','🎓','🚀','🎯','🎄','🍜','⚽','🌅','🪙','📅','📈'];
+const DEFAULT_ICON = {countdown:'📅', countup:'📈', birthday:'🎂', daily:'⏰'};
+const TYPE_LABEL = {countdown:'倒数日', countup:'正数日', birthday:'生日', daily:'每日倒计时'};
+const REPEAT_CN = {none:'不重复', yearly:'每年', monthly:'每月'};
+const FORMAT_CN = {auto:'自动', days:'仅天数', weeks:'仅周数', months:'仅月数', years:'仅年数', ymd:'年月天', md:'月天', wd:'周天'};
+const FORMAT_KEYS = ['auto','days','weeks','months','years','ymd','md','wd'];
+/* 各格式示例文案（编辑弹窗平铺列表的 title 提示） */
+const FORMAT_EX = {auto:'智能选择单位', days:'xx 天', weeks:'xx 周', months:'xx 个月', years:'xx 年', ymd:'xx 年 xx 个月 xx 天', md:'xx 个月 xx 天', wd:'xx 周 xx 天'};
+const cnKey = (map, cn) => Object.keys(map).find(k => map[k] === cn);
+const WEEK_CN = ['日','一','二','三','四','五','六'];
+const MS_DAY = 86400000;
+const LS_CARDS = 'countdown-cards-v1';
+const LS_HOLIDAYS = 'countdown-holidays-v1';
+
+/* ================= 基础工具 ================= */
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2,'0');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtDate = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseDate = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const startOfToday = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); };
+const fmtCN = d => `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 周${WEEK_CN[d.getDay()]}`;
+const fmtMD = d => `${d.getMonth()+1}/${d.getDate()}`;
+const genId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+/* 按日历日计算 b - a 的天数（跨夏令时安全） */
+const dayDiff = (a, b) => Math.round((Date.UTC(b.getFullYear(),b.getMonth(),b.getDate()) - Date.UTC(a.getFullYear(),a.getMonth(),a.getDate())) / MS_DAY);
+/* 2/29 在平年自动落到当月最后一天 */
+function safeDate(y, m, d){ const last = new Date(y, m, 0).getDate(); return new Date(y, m-1, Math.min(d, last)); }
+
+/* 年 / 月 / 日 差值（relativedelta 语义） */
+function diffYMD(from, to){
+  let y = to.getFullYear() - from.getFullYear();
+  let m = to.getMonth() - from.getMonth();
+  let d = to.getDate() - from.getDate();
+  if (d < 0){
+    m--;
+    d += new Date(to.getFullYear(), to.getMonth(), 0).getDate(); // to 的上个月有多少天
+  }
+  if (m < 0){ y--; m += 12; }
+  return {y, m, d};
+}
+
+/* ================= 状态 ================= */
+let cards = [];
+let holidayCfg = {customHolidays: [], customWorkdays: []};
+let HSET = new Set(), WSET = new Set(); // 编译后的放假/补班集合
+
+/* 多格式字段补全：默认格式恒在启用集合中；旧数据（无 formats）按默认格式补足第二种 */
+function ensureFormats(card){
+  const def = FORMAT_KEYS.includes(card.format) ? card.format : 'auto';
+  const valid = Array.isArray(card.formats) && card.formats.some(k => FORMAT_KEYS.includes(k));
+  if (valid){
+    card.formats = FORMAT_KEYS.filter(k => card.formats.includes(k));
+    if (!card.formats.includes(def)) card.formats.unshift(def);
+  } else {
+    card.formats = def === 'auto' ? ['auto','days'] : [def,'auto'];
+  }
+  card.format = def;
+  delete card.view; // 画廊视图版不再使用该字段
+}
+
+function load(){
+  try{ const c = JSON.parse(localStorage.getItem(LS_CARDS)); if (Array.isArray(c)) cards = c; }catch(e){}
+  if (!cards || !cards.length){ cards = demoCards(); persistCards(); }
+  let migrated = false;
+  cards.forEach(c => {
+    if (c.type !== 'daily' && (!c.formats || c.view !== undefined)){ ensureFormats(c); migrated = true; }
+  });
+  if (migrated) persistCards();
+  try{
+    const h = JSON.parse(localStorage.getItem(LS_HOLIDAYS));
+    if (h && Array.isArray(h.customHolidays)) holidayCfg = h;
+  }catch(e){}
+  rebuildSets();
+}
+function persistCards(){ localStorage.setItem(LS_CARDS, JSON.stringify(cards)); }
+function persistHolidays(){ localStorage.setItem(LS_HOLIDAYS, JSON.stringify(holidayCfg)); rebuildSets(); }
+
+function demoCards(){
+  return [
+    {id:genId(), type:'birthday',  title:'我的生日', icon:'🎂', gradient:'g-purple', date:'2008-12-17', format:'auto'},
+    {id:genId(), type:'countdown', title:'过年',     icon:'🧧', gradient:'g-sunset', date:'2027-02-06', repeat:'none', format:'auto'},
+    {id:genId(), type:'daily',     title:'距离下班', icon:'⏰', gradient:'g-green',  time:'18:00', weekdays:[1,2,3,4,5], skipHolidays:true},
+  ];
+}
+
+function expandRange(a, b){
+  const out = []; let d = parseDate(a); const end = parseDate(b);
+  while (d <= end){ out.push(fmtDate(d)); d = new Date(d.getFullYear(), d.getMonth(), d.getDate()+1); }
+  return out;
+}
+function rebuildSets(){
+  HSET = new Set(); WSET = new Set();
+  BUILTIN_HOLIDAYS.forEach(it => {
+    expandRange(it.h[0], it.h[1]).forEach(x => HSET.add(x));
+    (it.w || []).forEach(x => WSET.add(x));
+  });
+  holidayCfg.customHolidays.forEach(x => HSET.add(x));
+  holidayCfg.customWorkdays.forEach(x => WSET.add(x));
+}
+/* 是否法定节假日：补班日优先级最高（算工作日） */
+const isHoliday = ds => !WSET.has(ds) && HSET.has(ds);
+
+/* ================= 计算核心 ================= */
+/* 每年 / 每月重复的下一个发生日（今天当天也算） */
+function nextOccurrence(dateStr, repeat, now){
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const t = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (repeat === 'yearly'){
+    let c = safeDate(t.getFullYear(), m, d);
+    if (dayDiff(t, c) < 0) c = safeDate(t.getFullYear()+1, m, d);
+    return c;
+  }
+  if (repeat === 'monthly'){
+    let c = safeDate(t.getFullYear(), t.getMonth()+1, d);
+    if (dayDiff(t, c) < 0) c = safeDate(t.getFullYear(), t.getMonth()+2, d); // Date 自动进位
+    return c;
+  }
+  return parseDate(dateStr);
+}
+
+/* 每日倒计时：从现在向后找最近的生效时刻 */
+function nextDailyFire(card, now){
+  const [h, mi] = (card.time || '18:00').split(':').map(Number);
+  const base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const weekdays = card.weekdays || [1,2,3,4,5];
+  for (let i = 0; i < 420; i++){
+    const day = new Date(base.getFullYear(), base.getMonth(), base.getDate()+i);
+    if (!weekdays.includes(day.getDay())) continue;
+    if (card.skipHolidays && isHoliday(fmtDate(day))) continue;
+    const fire = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, mi, 0);
+    if (fire > now) return fire;
+  }
+  return null;
+}
+
+/* 按显示格式渲染时长（modeOverride：画廊视图按指定格式渲染） */
+function fmtByMode(mode, diff, totalDays, isAge){
+  const ymd = () => {
+    const p = [];
+    if (diff.y) p.push(diff.y + (isAge ? '岁' : '年'));
+    if (diff.m) p.push(diff.m + '个月');
+    if (diff.d || !p.length) p.push(diff.d + '天');
+    return p.join('');
+  };
+  const md = () => (diff.m ? diff.m + '个月' : '') + diff.d + '天';
+  const wd = () => { const w = Math.floor(totalDays/7), d = totalDays%7; return (w ? w+'周' : '') + (d || !w ? d+'天' : ''); };
+  switch(mode){
+    case 'days':   return totalDays + '天';
+    case 'weeks':  return Math.floor(totalDays/7) + '周';
+    case 'months': return diff.y*12 + diff.m + '个月';
+    case 'years':  return diff.y + (isAge ? '岁' : '年');
+    case 'ymd':    return ymd();
+    case 'md':     return md();
+    case 'wd':     return wd();
+    default: // auto：智能组合单位
+      if (diff.y) return ymd();
+      if (diff.m) return md();
+      if (totalDays >= 14) return wd();
+      return totalDays + '天';
+  }
+}
+
+function fmtHMS(ms){
+  const s = Math.max(0, Math.floor(ms/1000));
+  const d = Math.floor(s/86400), h = Math.floor(s%86400/3600), m = Math.floor(s%3600/60), sec = s%60;
+  if (d) return `${d}天${h}小时${pad(m)}分`;
+  if (h) return `${h}小时${pad(m)}分${pad(sec)}秒`;
+  return `${m}分${pad(sec)}秒`;
+}
+
+function weekLabel(ws){
+  const sorted = [...ws].sort((a,b)=>a-b);
+  if (sorted.length === 7) return '每天';
+  if (sorted.length === 5 && [1,2,3,4,5].every(d => sorted.includes(d))) return '周一至周五';
+  return sorted.map(d => '周' + WEEK_CN[d]).join('、');
+}
+
+/* 计算一张卡片的 主数值 + 副文案 */
+function computeCard(card, now, modeOverride){
+  const t = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const mode = modeOverride || card.format || 'auto';
+
+  if (card.type === 'countdown'){
+    const target = nextOccurrence(card.date, card.repeat || 'none', now);
+    const days = dayDiff(t, target);
+    if (days === 0) return {big:'就是今天 🎉', sub:`${fmtCN(target)}`};
+    if (days < 0){ // 仅 repeat=none 可能
+      const past = -days, diff = diffYMD(target, t);
+      return {big:'已过去 ' + fmtByMode(mode, diff, past), sub:fmtCN(target)};
+    }
+    const diff = diffYMD(t, target);
+    const rep = {none:'', yearly:' · 每年', monthly:' · 每月'}[card.repeat||'none'];
+    return {big:fmtByMode(mode, diff, days), sub:`${fmtCN(target)}${rep}`};
+  }
+
+  if (card.type === 'countup'){
+    const start = parseDate(card.date);
+    const days = dayDiff(start, t);
+    if (days < 0) return {big:'还未开始', sub:`${fmtCN(start)} 开始`};
+    const diff = diffYMD(start, t);
+    return {big:(days ? '已 ' : '') + fmtByMode(mode, diff, days), sub:`自 ${fmtCN(start)} 起`};
+  }
+
+  if (card.type === 'birthday'){
+    const birth = parseDate(card.date);
+    const days = dayDiff(birth, t);
+    if (days < 0) return {big:'日期有误 🙂', sub:'出生日期在未来'};
+    const diff = diffYMD(birth, t);
+    let main;
+    if (mode === 'days' || mode === 'weeks' || mode === 'months' || mode === 'years'){
+      main = fmtByMode(mode, diff, days);
+    } else if (mode === 'md'){
+      main = (diff.m ? diff.m + '个月' : '') + diff.d + '天';
+    } else if (mode === 'wd'){
+      main = fmtByMode('wd', diff, days);
+    } else if (mode === 'ymd'){
+      main = `${diff.y}岁${diff.m}个月${diff.d}天`;
+    } else { // auto：xx岁xx个月
+      main = diff.y + '岁' + diff.m + '个月';
+    }
+    const next = nextOccurrence(card.date, 'yearly', now);
+    const nd = dayDiff(t, next);
+    const sub = nd === 0 ? '🎂 今天生日，生日快乐！' : `距下一个生日还有 ${nd} 天（${fmtMD(next)}）`;
+    return {big: main, sub};
+  }
+
+  if (card.type === 'daily'){
+    const fire = nextDailyFire(card, now);
+    if (!fire) return {big:'未配置生效日', sub:'请在编辑中勾选周期'};
+    const sameDay = fmtDate(fire) === fmtDate(t);
+    const label = weekLabel(card.weekdays || [1,2,3,4,5]);
+    const tail = `${label} · ${(card.time||'18:00')}${card.skipHolidays ? ' · 跳过节假日' : ''}`;
+    return {
+      big: fmtHMS(fire - now),
+      sub: sameDay ? tail : `下次：${fmtMD(fire)} 周${WEEK_CN[fire.getDay()]} · ${tail}`,
+    };
+  }
+  return {big:'—', sub:''};
+}
+
+function sizeClass(text){
+  const len = String(text).length;
+  if (len <= 4) return 'v-xl';
+  if (len <= 7) return 'v-lg';
+  if (len <= 11) return 'v-md';
+  return 'v-sm';
+}
+
+/* ================= 渲染 ================= */
+function cardHTML(card){
+  const {big, sub} = computeCard(card, new Date());
+  return `
+  <div class="card ${card.gradient||'g-purple'}" data-id="${card.id}">
+    <div class="card-top">
+      <span class="card-icon">${esc(card.icon || DEFAULT_ICON[card.type] || '📅')}</span>
+      <span class="card-title" title="${esc(card.title)}">${esc(card.title)}</span>
+      <span class="card-ops">
+        <button data-act="edit" title="编辑">✎</button>
+        <button data-act="del" title="删除">✕</button>
+      </span>
+    </div>
+    <div class="card-value ${sizeClass(big)}" id="v-${card.id}">${esc(big)}</div>
+    <div class="card-sub" id="s-${card.id}" title="${esc(sub)}">${esc(sub)}</div>
+  </div>`;
+}
+
+function renderAll(){
+  $('#grid').innerHTML = cards.map(cardHTML).join('');
+  $('#empty').classList.toggle('show', !cards.length);
+}
+
+/* 每秒刷新数值（daily 需要秒级，其他卡顺便保持跨天准确） */
+function tick(){
+  const now = new Date();
+  $('#today').textContent = fmtCN(now);
+  cards.forEach(c => {
+    const el = document.getElementById('v-'+c.id);
+    if (!el) return;
+    const {big, sub} = computeCard(c, now);
+    el.textContent = big;
+    el.className = 'card-value ' + sizeClass(big);
+    document.getElementById('s-'+c.id).textContent = sub;
+  });
+  if ($('#galleryMask').classList.contains('open')) refreshGalleryValues();
+}
+
+/* ================= 编辑模态框 ================= */
+const cardModal = $('#cardModal');
+let editing = null;        // null = 新建
+let curType = 'countdown';
+let curGrad = 'g-purple';
+let curWeek = new Set([1,2,3,4,5]);
+let curFormat = 'auto';                    // 默认格式
+let curFormats = new Set(['auto','days']); // 参与轮播的格式
+
+function buildStaticPickers(){
+  $('#emojiRow').innerHTML = EMOJIS.map(e => `<button type="button" data-emoji="${e}">${e}</button>`).join('');
+  $('#gradRow').innerHTML = GRADIENTS.map(g => `<button type="button" data-grad="${g}" class="${g}" title="${GRADIENT_NAMES[g]}"></button>`).join('');
+  $('#weekRow').innerHTML = [1,2,3,4,5,6,0].map(d => `<button type="button" data-week="${d}">周${WEEK_CN[d]}</button>`).join('');
+  $('#fmtList').innerHTML = FORMAT_KEYS.map(k => `
+    <div class="fmt-item" data-fmt="${k}">
+      <span class="n">${FORMAT_CN[k]}<span class="ex">${FORMAT_EX[k]}</span></span>
+      <button type="button" class="fmt-def" data-fmtact="setdef">设为默认</button>
+      <button type="button" class="fmt-sw" data-fmtact="toggle" aria-label="是否在画廊视图中展示"></button>
+    </div>`).join('');
+}
+
+function openCardModal(card){
+  editing = card || null;
+  const f = $('#cardForm');
+  f.reset();
+  $('#btnDelete').style.display = card ? '' : 'none';
+  $('#modalTitle').textContent = card ? '编辑卡片' : '新建卡片';
+  curType = card ? card.type : 'countdown';
+  curGrad = card ? (card.gradient || 'g-purple') : 'g-purple';
+  curWeek = new Set(card ? (card.weekdays || [1,2,3,4,5]) : [1,2,3,4,5]);
+  curFormat = card && FORMAT_KEYS.includes(card.format) ? card.format : 'auto';
+  curFormats = new Set(card ? (card.formats || []).filter(k => FORMAT_KEYS.includes(k)) : ['auto','days']);
+  if (!curFormats.size) curFormats = new Set(['auto','days']);
+  curFormats.add(curFormat);
+
+  f.title.value = card ? card.title : '';
+  f.icon.value = card ? (card.icon || '') : '';
+  f.repeat.value = card ? (card.repeat || 'none') : 'none';
+  f.time.value = card ? (card.time || '18:00') : '18:00';
+  f.date.value = card && card.date ? card.date : '';
+  f.skipHolidays.checked = card ? !!card.skipHolidays : false;
+  if (card && card.type === 'daily') curWeek = new Set(card.weekdays || [1,2,3,4,5]);
+  syncFormUI();
+  cardModal.classList.add('open');
+  setTimeout(() => f.title.focus(), 60);
+}
+
+function syncFormUI(){
+  // 类型 tab 高亮 + 字段显隐
+  $('#dateLabel').textContent = {countdown:'目标日期', countup:'起始日期', birthday:'出生日期'}[curType] || '日期';
+  document.querySelectorAll('#typeTabs button').forEach(b => b.classList.toggle('on', b.dataset.type === curType));
+  document.querySelectorAll('#cardForm .field[data-for]').forEach(el => {
+    el.style.display = el.dataset.for.split(',').includes(curType) ? '' : 'none';
+  });
+  document.querySelectorAll('#emojiRow button').forEach(b => b.classList.toggle('on', b.textContent === $('#cardForm').icon.value));
+  document.querySelectorAll('#gradRow button').forEach(b => b.classList.toggle('on', b.dataset.grad === curGrad));
+  document.querySelectorAll('#weekRow button').forEach(b => b.classList.toggle('on', curWeek.has(Number(b.dataset.week))));
+  // 显示格式平铺列表：默认徽标 / 设为默认 + 轮播开关
+  document.querySelectorAll('#fmtList .fmt-item').forEach(it => {
+    const k = it.dataset.fmt;
+    const isDef = k === curFormat;
+    const defBtn = it.querySelector('.fmt-def');
+    defBtn.classList.toggle('badge', isDef);
+    defBtn.classList.toggle('set', !isDef);
+    defBtn.textContent = isDef ? '默认' : '设为默认';
+    defBtn.disabled = isDef;
+    it.querySelector('.fmt-sw').classList.toggle('on', curFormats.has(k));
+  });
+}
+
+function saveFromForm(){
+  const f = $('#cardForm');
+  const title = f.title.value.trim();
+  const date = f.date.value;
+  const time = f.time.value || '18:00';
+  f.title.classList.remove('err'); f.date.classList.remove('err'); f.time.classList.remove('err');
+
+  if (!title){ toast('请填写标题'); f.title.classList.add('err'); f.title.focus(); return; }
+  if (curType !== 'daily' && !date){ toast('请选择日期'); f.date.classList.add('err'); f.date.focus(); return; }
+  if (curType === 'daily' && !curWeek.size){ toast('请至少勾选一个生效的星期'); return; }
+
+  const card = {
+    id: editing ? editing.id : genId(),
+    type: curType,
+    title,
+    icon: f.icon.value.trim() || DEFAULT_ICON[curType],
+    gradient: curGrad,
+    date: curType === 'daily' ? undefined : date,
+    time: curType === 'daily' ? time : undefined,
+    repeat: curType === 'countdown' ? f.repeat.value : undefined,
+    format: curType === 'daily' ? undefined : curFormat,
+    formats: curType === 'daily' ? undefined : FORMAT_KEYS.filter(k => curFormats.has(k)),
+    weekdays: curType === 'daily' ? [...curWeek].sort((a,b)=>a-b) : undefined,
+    skipHolidays: curType === 'daily' ? f.skipHolidays.checked : undefined,
+  };
+  if (editing){
+    const i = cards.findIndex(c => c.id === editing.id);
+    if (i > -1) cards[i] = card;
+  } else {
+    cards.push(card);
+  }
+  persistCards();
+  renderAll();
+  tick();
+  closeModals();
+  toast(editing ? '已保存 ✅' : '已创建 ✅');
+}
+
+function delCard(id){
+  const c = cards.find(x => x.id === id);
+  if (!c) return;
+  if (!confirm(`确定删除「${c.title}」吗？`)) return;
+  cards = cards.filter(x => x.id !== id);
+  persistCards(); renderAll();
+  toast('已删除 🗑️');
+}
+
+/* ================= 画廊视图 ================= */
+let gIdx = 0; // 当前展示的卡片下标
+
+function openGallery(id){
+  const i = cards.findIndex(c => c.id === id);
+  if (i < 0) return;
+  gIdx = i;
+  renderGallery();
+  $('#galleryMask').classList.add('open');
+}
+
+function gMove(dir){
+  const ni = gIdx + dir;
+  if (ni < 0 || ni >= cards.length) return;
+  gIdx = ni;
+  renderGallery();
+}
+
+/* 画廊主值按文本长度分三档字号 */
+function gallerySize(text){
+  const len = String(text).length;
+  if (len <= 6) return 'g-big';
+  if (len <= 10) return 'g-big v2';
+  return 'g-big v3';
+}
+
+function renderGallery(){
+  const card = cards[gIdx];
+  if (!card){ closeModals(); return; }
+  const now = new Date();
+  const main = computeCard(card, now);
+  const others = (card.formats || []).filter(k => k !== card.format);
+  const stage = $('#gStage');
+  stage.className = `g-stage ${card.gradient || 'g-purple'}`;
+  stage.innerHTML = `
+    <div class="g-head">
+      <span class="card-icon">${esc(card.icon || DEFAULT_ICON[card.type] || '📅')}</span>
+      <span class="g-title" title="${esc(card.title)}">${esc(card.title)}</span>
+      <span class="g-pos">${gIdx + 1} / ${cards.length}</span>
+      <span class="g-ops">
+        <button data-gact="edit" title="编辑">✎</button>
+        <button data-gact="del" title="删除">✕</button>
+      </span>
+    </div>
+    <div class="g-main">
+      <div class="${gallerySize(main.big)}" id="gv-main">${esc(main.big)}</div>
+      <div class="g-sub" id="gv-sub" title="${esc(main.sub)}">${esc(main.sub)}</div>
+    </div>
+    ${others.length ? `<div class="g-others">${others.map((k, i) => `
+      <div class="g-row"><span class="g-val" id="gv-${i}">${esc(computeCard(card, now, k).big)}</span></div>`).join('')}
+    </div>` : ''}`;
+  $('#gDots').innerHTML = cards.map((c, i) =>
+    `<button data-gact="dot" data-i="${i}" class="${i === gIdx ? 'on' : ''}" title="${esc(c.title)}"></button>`).join('');
+  $('.g-nav.l').disabled = gIdx === 0;
+  $('.g-nav.r').disabled = gIdx >= cards.length - 1;
+}
+
+/* 画廊开启时每秒刷新数值（daily 卡秒级） */
+function refreshGalleryValues(){
+  const card = cards[gIdx];
+  if (!card) return;
+  const now = new Date();
+  const main = computeCard(card, now);
+  const el = document.getElementById('gv-main');
+  if (el){ el.textContent = main.big; el.className = gallerySize(main.big); }
+  const sub = document.getElementById('gv-sub');
+  if (sub) sub.textContent = main.sub;
+  (card.formats || []).filter(k => k !== card.format).forEach((k, i) => {
+    const v = document.getElementById('gv-' + i);
+    if (v) v.textContent = computeCard(card, now, k).big;
+  });
+}
+
+/* ================= 节假日设置 ================= */
+function renderHolidayList(){
+  const years = [...new Set(BUILTIN_HOLIDAYS.map(it => it.y))].sort();
+  $('#holidayList').innerHTML = years.map(y => `
+    <div class="hgroup">
+      <div class="hy">${y}</div>
+      ${BUILTIN_HOLIDAYS.filter(it => it.y === y).map(it => `
+        <div class="hrow">
+          <span class="n">${it.n}</span>
+          <span class="d">${it.h[0] === it.h[1] ? it.h[0].slice(5).replace('-','/') : it.h[0].slice(5).replace('-','/') + ' ~ ' + it.h[1].slice(5).replace('-','/')}
+            ${it.w ? `　<span class="tag w">补班 ${it.w.map(x => x.slice(5).replace('-','/')).join('、')}</span>` : ''}
+          </span>
+        </div>`).join('')}
+    </div>`).join('');
+}
+
+function renderCusList(){
+  const all = [
+    ...holidayCfg.customHolidays.map(d => ({d, t:'holiday'})),
+    ...holidayCfg.customWorkdays.map(d => ({d, t:'workday'})),
+  ].sort((a,b) => a.d < b.d ? -1 : 1);
+  $('#cusList').innerHTML = all.length ? all.map(x => `
+    <div class="hrow">
+      <span class="d">${x.d}</span>
+      <span class="tag ${x.t === 'holiday' ? 'h' : 'w'}">${x.t === 'holiday' ? '放假' : '补班'}</span>
+      <button class="x-del" data-cus="${x.d}" data-custype="${x.t}">✕</button>
+    </div>`).join('') : '<p class="hint" style="margin:0">暂无自定义条目</p>';
+}
+
+function addCustom(){
+  const d = $('#cusDate').value, t = $('#cusType').value;
+  if (!d){ toast('请先选择日期'); return; }
+  const key = t === 'holiday' ? 'customHolidays' : 'customWorkdays';
+  if (!holidayCfg[key].includes(d)) holidayCfg[key].push(d);
+  // 同一天不能既放假又补班：后加的覆盖先加的
+  const other = t === 'holiday' ? 'customWorkdays' : 'customHolidays';
+  holidayCfg[other] = holidayCfg[other].filter(x => x !== d);
+  persistHolidays();
+  renderCusList();
+  $('#cusDate').value = '';
+  toast('已添加 ✅');
+}
+
+/* ================= 导入导出 ================= */
+const CSV_COLS = ['标题','类型','日期','时间','重复','显示格式','启用格式','生效星期','跳过节假日','图标','配色'];
+
+/* 卡片数据规范化/校验：不合法返回 null */
+function normalizeCard(raw, idx){
+  if (!raw || typeof raw !== 'object') return null;
+  const title = String(raw.title || '').trim();
+  const type = ['countdown','countup','birthday','daily'].includes(raw.type) ? raw.type : cnKey(TYPE_LABEL, String(raw.type||'').trim());
+  if (!title || !type) return null;
+  const card = {
+    id: typeof raw.id === 'string' && raw.id ? raw.id : genId(),
+    type, title,
+    icon: String(raw.icon || '').trim() || DEFAULT_ICON[type],
+    gradient: GRADIENTS.includes(raw.gradient) ? raw.gradient : GRADIENTS[idx % GRADIENTS.length],
+  };
+  if (type === 'daily'){
+    card.time = /^\d{1,2}:\d{2}$/.test(raw.time || '') ? raw.time : '18:00';
+    let wd = (Array.isArray(raw.weekdays) ? raw.weekdays : [])
+      .map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 6);
+    card.weekdays = wd.length ? [...new Set(wd)].sort((a,b)=>a-b) : [1,2,3,4,5];
+    card.skipHolidays = !!raw.skipHolidays;
+  } else {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(raw.date || '')) return null; // 日期必填且合法
+    card.date = raw.date;
+    if (type === 'countdown') card.repeat = ['none','yearly','monthly'].includes(raw.repeat) ? raw.repeat : (cnKey(REPEAT_CN, raw.repeat) || 'none');
+    card.format = FORMAT_KEYS.includes(raw.format) ? raw.format : (cnKey(FORMAT_CN, raw.format) || 'auto');
+    card.formats = Array.isArray(raw.formats) ? raw.formats : undefined;
+    ensureFormats(card); // 补全 / 校验启用集合
+  }
+  return card;
+}
+
+/* 节假日配置规范化：无有效内容返回 null */
+function normalizeHolidayCfg(raw){
+  if (!raw || typeof raw !== 'object') return null;
+  const ok = x => /^\d{4}-\d{2}-\d{2}$/.test(x);
+  const h = [...new Set((Array.isArray(raw.customHolidays) ? raw.customHolidays : []).filter(ok))];
+  const w = [...new Set((Array.isArray(raw.customWorkdays) ? raw.customWorkdays : []).filter(ok))];
+  return (h.length || w.length) ? {customHolidays:h, customWorkdays:w} : null;
+}
+
+/* ---------- 导出 ---------- */
+function download(content, name, mime){
+  const blob = new Blob([content], {type: mime + ';charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function exportJSON(){
+  download(JSON.stringify({app:'countdown-days', version:1, exportedAt:fmtDate(new Date()), cards, holidays:holidayCfg}, null, 2),
+    `倒数日备份-${fmtDate(new Date())}.json`, 'application/json');
+  toast('已导出 JSON ⬇️');
+}
+
+const csvCell = v => { const s = String(v ?? ''); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; };
+
+function buildCSV(){
+  const lines = [CSV_COLS.join(',')];
+  cards.forEach(c => lines.push([
+    csvCell(c.title), csvCell(TYPE_LABEL[c.type]), c.date || '', c.time || '',
+    c.type === 'countdown' ? REPEAT_CN[c.repeat || 'none'] : '',
+    c.type === 'daily' ? '' : FORMAT_CN[c.format || 'auto'],
+    c.type === 'daily' ? '' : (c.formats || []).join(' '),
+    c.type === 'daily' ? (c.weekdays || []).join(' ') : '',
+    c.type === 'daily' ? (c.skipHolidays ? '是' : '否') : '',
+    csvCell(c.icon || ''), c.gradient || '',
+  ].join(',')));
+  return '\uFEFF' + lines.join('\r\n'); // BOM + CRLF，Excel 直接打开不乱码
+}
+
+function exportCSV(){
+  download(buildCSV(), `倒数日清单-${fmtDate(new Date())}.csv`, 'text/csv');
+  toast('已导出 CSV ⬇️');
+}
+
+/* ---------- 解析 ---------- */
+/* 标准 CSV 解析（支持引号转义、BOM） */
+function parseCSV(text){
+  text = String(text).replace(/^\uFEFF/, '');
+  const rows = []; let row = [], cur = '', inQ = false;
+  for (let i = 0; i < text.length; i++){
+    const c = text[i];
+    if (inQ){
+      if (c === '"'){ if (text[i+1] === '"'){ cur += '"'; i++; } else inQ = false; }
+      else cur += c;
+    } else if (c === '"') inQ = true;
+    else if (c === ','){ row.push(cur); cur = ''; }
+    else if (c === '\n' || c === '\r'){
+      if (c === '\r' && text[i+1] === '\n') i++;
+      row.push(cur); rows.push(row); row = []; cur = '';
+    } else cur += c;
+  }
+  if (cur !== '' || row.length){ row.push(cur); rows.push(row); }
+  return rows.filter(r => r.some(x => String(x).trim() !== ''));
+}
+
+function parseJSONBackup(text){
+  let data;
+  try{ data = JSON.parse(String(text).replace(/^\uFEFF/, '')); }catch(e){ return null; }
+  const rawCards = Array.isArray(data) ? data : (data && Array.isArray(data.cards) ? data.cards : null);
+  if (!rawCards) return null;
+  const cards = []; let skipped = 0;
+  rawCards.forEach((raw, i) => { const c = normalizeCard(raw, i); c ? cards.push(c) : skipped++; });
+  return {cards, holidays: normalizeHolidayCfg(data && data.holidays), skipped};
+}
+
+function parseCSVBackup(text){
+  const rows = parseCSV(text);
+  if (rows.length < 2) return null;
+  const header = rows[0].map(h => h.trim());
+  if (!header.includes('标题')) return null; // 不是本应用的 CSV
+  const idx = name => header.indexOf(name);
+  const cards = []; let skipped = 0;
+  for (let i = 1; i < rows.length; i++){
+    const r = rows[i];
+    const get = n => (idx(n) > -1 && r[idx(n)] !== undefined ? r[idx(n)] : '').trim();
+    const c = normalizeCard({
+      title: get('标题'), type: get('类型'),
+      date: get('日期'), time: get('时间'),
+      repeat: get('重复'), format: get('显示格式'),
+      formats: get('启用格式') ? get('启用格式').split(/[\s,;，；]+/).filter(x => x !== '') : [],
+      weekdays: get('生效星期') ? get('生效星期').split(/[\s,;，；]+/).filter(x => x !== '') : [],
+      skipHolidays: ['是','true','1','yes'].includes(get('跳过节假日').toLowerCase()),
+      icon: get('图标'), gradient: get('配色'),
+    }, cards.length);
+    c ? cards.push(c) : skipped++;
+  }
+  return {cards, holidays: null, skipped};
+}
+
+/* ---------- 导入流程（解析 → 预览 → 合并/覆盖） ---------- */
+let pendingImport = null;
+
+function handleImportFile(file){
+  const reader = new FileReader();
+  reader.onload = () => {
+    const text = String(reader.result);
+    let parsed = null;
+    if (/\.json$/i.test(file.name)) parsed = parseJSONBackup(text);
+    else if (/\.csv$/i.test(file.name)) parsed = parseCSVBackup(text);
+    else parsed = (text.trim().startsWith('{') || text.trim().startsWith('[')) ? parseJSONBackup(text) : parseCSVBackup(text);
+    if (!parsed){ toast('导入失败：无法识别的文件格式'); return; }
+    if (!parsed.cards.length){ toast('文件中没有可导入的卡片'); return; }
+    pendingImport = {...parsed, fileName: file.name};
+    showImportPreview();
+  };
+  reader.onerror = () => toast('读取文件失败');
+  reader.readAsText(file, 'utf-8');
+}
+
+function showImportPreview(){
+  const p = pendingImport;
+  $('#impSummary').textContent =
+    `${p.fileName} · 解析出 ${p.cards.length} 张卡片` +
+    (p.skipped ? `（跳过 ${p.skipped} 条无效数据）` : '') +
+    (p.holidays ? ' · 含节假日配置' : '') +
+    '，当前已有 ' + cards.length + ' 张';
+  const rows = p.cards.slice(0, 8).map(c => `
+    <div class="imp-row"><span>${esc(c.icon)}</span><span class="t">${esc(c.title)}</span>
+      <span class="tag">${TYPE_LABEL[c.type]}</span></div>`).join('');
+  const more = p.cards.length > 8 ? `<div class="imp-more">…等共 ${p.cards.length} 张</div>` : '';
+  $('#impCards').innerHTML = rows + more;
+  $('#importModal').classList.add('open');
+}
+
+function applyImport(mode){
+  if (!pendingImport) return;
+  const {cards: incoming, holidays: hcfg} = pendingImport;
+  if (mode === 'overwrite'){
+    cards = incoming;
+  } else { // 合并：同 id 更新、新 id 追加
+    const map = new Map(cards.map(c => [c.id, c]));
+    incoming.forEach(c => map.set(c.id, c));
+    cards = [...map.values()];
+  }
+  let hMsg = '';
+  if (hcfg){
+    holidayCfg = mode === 'overwrite' ? hcfg : {
+      customHolidays: [...new Set([...holidayCfg.customHolidays, ...hcfg.customHolidays])],
+      customWorkdays: [...new Set([...holidayCfg.customWorkdays, ...hcfg.customWorkdays])],
+    };
+    persistHolidays();
+    renderCusList();
+    hMsg = '，节假日配置已更新';
+  }
+  persistCards();
+  pendingImport = null;
+  closeModals();
+  renderAll(); tick();
+  toast(`导入成功：${incoming.length} 张卡片${hMsg}`);
+}
+
+/* ================= 通用 ================= */
+let toastTimer;
+function toast(msg){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+function closeModals(){ document.querySelectorAll('.mask').forEach(m => m.classList.remove('open')); }
+
+/* ================= 事件绑定 ================= */
+function bind(){
+  $('#btnNew').onclick = () => openCardModal(null);
+  $('#btnSave').onclick = saveFromForm;
+  $('#btnDelete').onclick = () => { if (editing) delCard(editing.id); closeModals(); };
+  document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeModals);
+  document.querySelectorAll('.mask').forEach(m => m.addEventListener('mousedown', e => { if (e.target === m) closeModals(); }));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeModals();
+    // 画廊视图：左右方向键切换卡片（其他模态框打开时不响应）
+    if ($('#galleryMask').classList.contains('open') && !document.querySelector('#cardModal.open, #settingsModal.open, #importModal.open')){
+      if (e.key === 'ArrowLeft') gMove(-1);
+      if (e.key === 'ArrowRight') gMove(1);
+    }
+  });
+
+  // 卡片操作（事件委托）：✎/✕ 走原逻辑，点击卡片空白处进入画廊
+  $('#grid').addEventListener('click', e => {
+    const btn = e.target.closest('[data-act]');
+    if (btn){
+      const id = btn.closest('.card').dataset.id;
+      if (btn.dataset.act === 'edit') openCardModal(cards.find(c => c.id === id));
+      if (btn.dataset.act === 'del') delCard(id);
+      return;
+    }
+    const cardEl = e.target.closest('.card');
+    if (cardEl) openGallery(cardEl.dataset.id);
+  });
+
+  // 画廊内操作
+  $('#galleryMask').addEventListener('click', e => {
+    const b = e.target.closest('[data-gact]');
+    if (!b) return;
+    const act = b.dataset.gact;
+    if (act === 'prev') gMove(-1);
+    if (act === 'next') gMove(1);
+    if (act === 'close') closeModals();
+    if (act === 'edit') openCardModal(cards[gIdx]);
+    if (act === 'dot'){ gIdx = Number(b.dataset.i); renderGallery(); }
+    if (act === 'del'){
+      delCard(cards[gIdx].id);
+      if (!cards.length) closeModals();
+      else { gIdx = Math.min(gIdx, cards.length - 1); renderGallery(); }
+    }
+  });
+
+  // 表单内交互
+  $('#typeTabs').addEventListener('click', e => {
+    const b = e.target.closest('button[data-type]');
+    if (!b) return;
+    curType = b.dataset.type;
+    syncFormUI();
+  });
+  $('#emojiRow').addEventListener('click', e => {
+    const b = e.target.closest('button[data-emoji]');
+    if (!b) return;
+    $('#cardForm').icon.value = b.dataset.emoji;
+    syncFormUI();
+  });
+  $('#gradRow').addEventListener('click', e => {
+    const b = e.target.closest('button[data-grad]');
+    if (b){ curGrad = b.dataset.grad; syncFormUI(); }
+  });
+  $('#weekRow').addEventListener('click', e => {
+    const b = e.target.closest('button[data-week]');
+    if (!b) return;
+    const d = Number(b.dataset.week);
+    curWeek.has(d) ? curWeek.delete(d) : curWeek.add(d);
+    syncFormUI();
+  });
+  // 显示格式平铺列表：设为默认 / 轮播开关（默认格式恒启用，开关锁定）
+  $('#fmtList').addEventListener('click', e => {
+    const item = e.target.closest('.fmt-item');
+    if (!item) return;
+    const k = item.dataset.fmt;
+    if (e.target.closest('.fmt-def:not(.badge)')){
+      curFormat = k;
+      curFormats.add(k); // 设为默认即自动参与轮播
+      syncFormUI();
+      return;
+    }
+    if (e.target.closest('.fmt-sw') && k !== curFormat){
+      curFormats.has(k) ? curFormats.delete(k) : curFormats.add(k);
+      syncFormUI();
+    }
+  });
+  $('#cardForm').icon.addEventListener('input', syncFormUI);
+
+  // 设置面板
+  $('#btnSettings').onclick = () => { renderHolidayList(); renderCusList(); $('#settingsModal').classList.add('open'); };
+  $('#btnAddCus').onclick = addCustom;
+  $('#cusList').addEventListener('click', e => {
+    const b = e.target.closest('[data-cus]');
+    if (!b) return;
+    const key = b.dataset.custype === 'holiday' ? 'customHolidays' : 'customWorkdays';
+    holidayCfg[key] = holidayCfg[key].filter(x => x !== b.dataset.cus);
+    persistHolidays(); renderCusList(); toast('已移除');
+  });
+  $('#btnExportJSON').onclick = exportJSON;
+  $('#btnExportCSV').onclick = exportCSV;
+  $('#btnImport').onclick = () => $('#fileImport').click();
+  $('#fileImport').onchange = e => { if (e.target.files[0]) handleImportFile(e.target.files[0]); e.target.value = ''; };
+  $('#btnImpMerge').onclick = () => applyImport('merge');
+  $('#btnImpOverwrite').onclick = () => applyImport('overwrite');
+  $('#btnReset').onclick = () => {
+    if (!confirm('重置将清除现有卡片，恢复为示例卡片。确定吗？')) return;
+    cards = demoCards();
+    cards.forEach(c => { if (c.type !== 'daily') ensureFormats(c); });
+    holidayCfg = {customHolidays:[], customWorkdays:[]};
+    persistCards(); persistHolidays();
+    renderAll(); renderCusList(); tick();
+    toast('已重置 ↩️');
+  };
+}
+
+/* ================= 启动 ================= */
+buildStaticPickers();
+load();
+bind();
+renderAll();
+tick();
+setInterval(tick, 1000);
+</script>
+<script>
+/* ================= PWA ================= */
+// Service Worker:在 http(s) / localhost 下注册,提供离线缓存与 Chrome 安装能力;
+// file:// 双击使用时自动跳过,行为与单文件时代完全一致。
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
