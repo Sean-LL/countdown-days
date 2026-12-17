@@ -2,7 +2,7 @@
   "name": "倒数日 · Countdown Days",
   "short_name": "倒数日",
   "description": "单文件、零依赖、离线可用的倒数日 / 纪念日应用",
-  "id": "./",
+  "id": "/countdown-days/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
